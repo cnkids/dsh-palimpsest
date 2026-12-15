@@ -82,7 +82,9 @@ dsh plugin --profile web add "$(pwd)"
 
 两种方式装完都必须**重启 `dsh web` 并新建会话**才会加载 —— profile 的插件树在启动时装配。
 
-> **版本匹配（无需随 DSH 发版再改）**：DSH 0.2.0 起，宿主会对 `@deepseek-ai/dsh-*` peer 不兼容的插件**直接禁用**（启动日志会提示 `incompatible with dsh … may cause crashes or data loss`）。本插件的 peer 声明是**无上界**的 `@deepseek-ai/dsh-tools: >=0.1.5-rc.1 || >=0.2.0-rc.2`，覆盖 DSH 0.1.x、0.2.x 以及未来版本 —— 它只使用 `defineTool` 与 `ctx.sessionQuery` 这组跨版本稳定的接口，所以一次声明即可长期生效。并集写法是为了让 npm 在「全是预发布版本」的 dsh-tools 上也能解析到 0.2.x（单写 `>=0.1.5-rc.1` 时 semver 默认不把 0.2.0-rc 视为可选）。
+> **版本匹配（无需随 DSH 发版再改）**：DSH 0.2.0 起，宿主会对 `@deepseek-ai/dsh-*` peer 不兼容的插件**直接禁用**（启动日志会提示 `incompatible with dsh … may cause crashes or data loss`）。本插件的 peer 声明是**无上界**的 `@deepseek-ai/dsh-tools: >=0.1.5-rc.1 || >=0.2.0-rc.2`，覆盖 DSH 0.1.x、0.2.x、0.3.x，以及未来版本 —— 它只使用 `defineTool` 与 `ctx.sessionQuery` 这组跨版本稳定的接口，所以一次声明即可长期生效。并集写法是为了让 npm 在「全是预发布版本」的 dsh-tools 上也能解析到 0.2.x（单写 `>=0.1.5-rc.1` 时 semver 默认不把 0.2.0-rc 视为可选）。
+>
+> **已实测的版本**：0.2.0（见版本记录 0.2.0）与 **0.3.0-rc.2** —— 全部 163 个用例在 dsh-tools 0.3.0-rc.2 下通过；`ctx.sessionQuery` 的七个已用接口（`listSessions` / `searchSessions` / `filterEvents` / `readTitle` / `readTitleSnapshots` / `listEvents` / `readSurface`）在 0.3.0-rc.2 中签名与返回结构不变；`SESSION_QUERY_SEARCH_DISABLED` 降级错误码仍存在；`dsh --dump-config` 组合树中插件与 `session-query-sqlite` 服务均在。注意 dsh 0.3.0 本身要求 Node `^24.22.3 || >=26.13.1`（与本插件自身的 `>=20` 无关）。
 
 ## 快速上手
 
@@ -234,6 +236,7 @@ export SONAR_TOKEN_DSH_PALIMPSEST=sqp_xxxxxxxx
 
 | 版本 | 变更 |
 | --- | --- |
+| **0.2.2** | 适配并验证 DSH 0.3.0-rc.2：README 兼容性表述补记 0.3.x；dev 依赖 `@deepseek-ai/dsh-tools` 升至 0.3.0-rc.2（peer 声明不变）。163 个用例在 dsh-tools 0.3.0-rc.2 下全绿；headless + 本地 OMLX 实测 `palimpsest_list` / `palimpsest_search` / `palimpsest_read` 三个工具真实调用可用；SonarQube 质量门 PASSED。`lib/` 无改动 |
 | **0.2.1** | 补发 GitHub Release：仓库启用 immutable releases 后，原 workflow「先正式发布 release、再上传附件」被拒（HTTP 422），改为官方推荐的 **draft → 传附件 → 正式发布**，并明确「已存在就跳过、绝不删除」——删掉已发布的 immutable release 会让那个 tag 名**永久不可复用**（0.2.0 的 release 就是这么丢的，本版以新 tag 重发）。`lib/` 无改动，163 个用例全绿 |
 | **0.2.0** | 适配 DeepSeek Harness 0.2.0：0.2.0 起宿主会对 peer 不兼容的插件在启动时禁用（日志提示 `incompatible with dsh`），旧的 `^0.1.5-rc.1` 上界为 `<0.2.0`，使插件在 0.2.0 上被跳过。peer 改为**无上界**的 `>=0.1.5-rc.1 \|\| >=0.2.0-rc.2`：从此覆盖 0.1.x / 0.2.x 及未来版本，不需要再随 DSH 发版改动。同时为过 SonarQube 门禁做了**行为等价**的整理：赋值型密钥的键名判定从超长正则移入代码（S5843/S5852/S5869）、`titleMap` 拆出批量结果归并函数（S3776）、错误码显式转字符串（S6551）。163 个用例在 dsh-tools 0.2.0-rc.2 下全绿，并在真实 0.2.0 运行时上端到端验证三个工具可用 |
 | **0.1.2** | 只改文档：删除两份 README 中重复的整篇副本，复原被截断的 0.1.1 版本记录（英文版表头曾错位到 Changelog 标题上方）；修正已失效的数字（用例数 147→162、覆盖率改为实测 99.79% / 100% / 91.75%）。`lib/` 无改动 |
